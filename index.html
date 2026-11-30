@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>德州撲克入門：用機率看懂牌型與勝率</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.15);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-x: hidden;
+    }
+    header {
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 920px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 48px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      animation: fadeIn 0.25s ease;
+    }
+    .slide.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .wiki-ref {
+      display: inline-block;
+      font-size: 0.8rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      font-family: monospace;
+    }
+    h1 { font-size: 2.3rem; line-height: 1.3; margin-bottom: 16px; }
+    h2 { font-size: 1.75rem; margin-bottom: 18px; color: #fff; }
+    p { font-size: 1.08rem; line-height: 1.7; color: #cbd5e1; margin-bottom: 16px; }
+    ul { margin-left: 22px; margin-bottom: 18px; }
+    li { font-size: 1.05rem; line-height: 1.75; color: #e2e8f0; margin-bottom: 8px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 16px;
+    }
+    .box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .box h3 { color: var(--accent); font-size: 1.1rem; margin-bottom: 8px; }
+    .warn-box {
+      background: rgba(245, 158, 11, 0.12);
+      border-left: 4px solid var(--warn);
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-top: 14px;
+      color: #fde68a;
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.98rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th { color: var(--accent); background: rgba(15, 23, 42, 0.5); }
+    .calc-panel {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 14px;
+    }
+    .calc-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    input[type="range"] { accent-color: var(--accent); width: 180px; }
+    select, button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #062c1e;
+      font-weight: 700;
+      border: none;
+    }
+    footer {
+      padding: 16px 28px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      margin: 0 24px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 12.5%;
+      transition: width 0.25s ease;
+    }
+    @media (max-width: 720px) {
+      .slide { padding: 26px 22px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      h1 { font-size: 1.7rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>🃏 德州撲克：牌型與勝率教學簡報</div>
+  <div class="badge" id="slideCounter">1 / 8</div>
+</header>
+
+<main>
+  <!-- Slide 1 -->
+  <section class="slide active">
+    <div class="wiki-ref">來源知識庫：poker-wiki / index.md</div>
+    <h1>用機率看懂德州撲克：<br>從牌型大小到勝率計算</h1>
+    <p>很多新手以為德州撲克全靠運氣或演戲，但職業玩家做決策的核心其實是<strong>組合數學與期望值</strong>。</p>
+    <div class="grid-2">
+      <div class="box">
+        <h3>本簡報教學目標</h3>
+        <ul>
+          <li>看懂一局牌的發牌與比大小規則</li>
+          <li>理解為什麼某些牌型比較強（組合數）</li>
+          <li>學會 3 秒內估算勝率的「二四法則」</li>
+          <li>用「底池賠率」判斷該跟注還是棄牌</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>知識庫架構對應</h3>
+        <ul>
+          <li><code>game-flow.md</code>：發牌四階段</li>
+          <li><code>hand-rankings.md</code> & <code>combinatorics.md</code></li>
+          <li><code>outs.md</code> & <code>rule-of-2-and-4.md</code></li>
+          <li><code>pot-odds.md</code> & <code>starting-hands.md</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 2 -->
+  <section class="slide">
+    <div class="wiki-ref">對應 Wiki：concepts/game-flow.md · glossary.md</div>
+    <h2>一局德州撲克怎麼進行？</h2>
+    <p>每位玩家發 <strong>2 張不公開的底牌（Hole Cards）</strong>，牌桌中央陸續發出 <strong>5 張公共牌（Community Cards）</strong>。</p>
+    <div class="grid-2">
+      <div class="box">
+        <h3>四個發牌與下注階段</h3>
+        <ul>
+          <li><strong>翻牌前（Pre-flop）：</strong>發 2 張底牌後下注</li>
+          <li><strong>翻牌（Flop）：</strong>翻開前 3 張公共牌</li>
+          <li><strong>轉牌（Turn）：</strong>翻開第 4 張公共牌</li>
+          <li><strong>河牌（River）：</strong>翻開第 5 張公共牌</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>攤牌比大小規則（Showdown）</h3>
+        <p>從「自己的 2 張底牌 + 桌面 5 張公共牌」共 <strong>7 張牌</strong>中，挑出最強的 <strong>5 張牌組合</strong>與對手比較。</p>
+        <p style="font-size:0.95rem; color:var(--accent);">※ 甚至可以 5 張全用桌面公共牌（平手分池）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 3 -->
+  <section class="slide">
+    <div class="wiki-ref">對應 Wiki：concepts/hand-rankings.md · combinatorics.md</div>
+    <h2>牌型排名與七張牌真實機率</h2>
+    <p>牌型越稀有，排名就越高。在 52 張牌中任選 7 張共有 <strong>C(52, 7) = 133,784,560</strong> 種組合：</p>
+    <table>
+      <thead>
+        <tr><th>牌型（由大到小）</th><th>簡述</th><th>七張牌出現機率</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>皇家同花順 / 同花順</td><td>同花色且點數連續（A-K-Q-J-10 最大）</td><td>0.0032% / 0.0279%</td></tr>
+        <tr><td>四條（鐵支）</td><td>四張相同點數的牌</td><td>0.168%</td></tr>
+        <tr><td>葫蘆（Full House）</td><td>三條 + 一對</td><td>2.60%</td></tr>
+        <tr><td>同花（Flush）</td><td>五張同花色（點數不連續）</td><td>3.03%</td></tr>
+        <tr><td>順子（Straight）</td><td>五張點數連續（不同花色）</td><td>4.62%</td></tr>
+        <tr><td>三條 / 兩對 / 一對</td><td>分別為三張同點、兩組對子、一組對子</td><td>4.83% / 23.5% / 43.8%</td></tr>
+        <tr><td>高牌（High Card）</td><td>未湊成上述任何牌型，比最大單張</td><td>17.4%</td></tr>
+      </tbody>
+    </table>
+    <div class="warn-box">
+      <strong>常見誤區檢查：</strong>傳統「五張牌」機率表中高牌佔 50.1%，但德州撲克是「七張選五張」，最常出現的其實是<strong>一對（43.8%）</strong>與<strong>兩對（23.5%）</strong>！
+    </div>
+  </section>
+
+  <!-- Slide 4 -->
+  <section class="slide">
+    <div class="wiki-ref">對應 Wiki：concepts/starting-hands.md · combinatorics.md</div>
+    <h2>起手牌強弱：為什麼 AA 比 72o 強？</h2>
+    <p>發牌前兩張起手牌共有 <strong>C(52, 2) = 1,326</strong> 種組合，可分成三大類：</p>
+    <div class="grid-2">
+      <div class="box">
+        <h3>1,326 種起手牌結構</h3>
+        <ul>
+          <li><strong>口袋對子（78 種，5.88%）：</strong>如 AA、KK，起手就已成對，單挑勝率極高。</li>
+          <li><strong>同花牌 Suited（312 種，23.53%）：</strong>如 A♠K♠，多出湊成同花的額外潛力。</li>
+          <li><strong>雜牌 Offsuit（936 種，70.59%）：</strong>花色不同，如 7♦2♣ 點數小、難連順也難同花，是最弱起手牌。</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>新手起手牌挑選原則</h3>
+        <ul>
+          <li><strong>高對子優先：</strong>AA、KK、QQ 是最強起手牌。</li>
+          <li><strong>高張 + 同花連張：</strong>如 AKs、QJs 兼具高牌與聽牌價值。</li>
+          <li><strong>遠離低張雜牌：</strong>72o、83o 即使中一對也常因踢腳（Kicker）太小輸給對手。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5 -->
+  <section class="slide">
+    <div class="wiki-ref">對應 Wiki：concepts/outs.md</div>
+    <h2>補牌數（Outs）：還有幾張牌能救我？</h2>
+    <p>當你目前落後，但有機會靠後續公共牌逆轉時，剩餘牌堆中能讓你成牌的張數就叫做 <strong>Outs（補牌數）</strong>。</p>
+    <div class="grid-2">
+      <div class="box">
+        <h3>經典聽牌範例</h3>
+        <ul>
+          <li><strong>同花聽牌（Flush Draw）：</strong>手中 2 張紅心 + 翻牌 2 張紅心。整副牌 13 張紅心扣掉已見 4 張 = <strong>9 Outs</strong>。</li>
+          <li><strong>兩頭順聽牌（Open-Ended）：</strong>手拿 8-9，翻牌出現 6-7-K。來任何一張 5（4張）或 10（4張）都能成順 = <strong>8 Outs</strong>。</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>注意「髒補牌（Dirty Outs）」</h3>
+        <p>不是每張湊成牌的張數都算乾淨補牌！</p>
+        <p style="font-size:0.95rem;">例如你湊成順子時，如果桌面同時出現第三張同花色，對手可能反而湊成更大的「同花」，這張牌就不能全算進有效 Outs。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6 -->
+  <section class="slide">
+    <div class="wiki-ref">對應 Wiki：concepts/rule-of-2-and-4.md · equity.md</div>
+    <h2>二四法則：3 秒心算你的勝率（Equity）</h2>
+    <p>實戰中沒時間按計算機，可以用 <strong>Rule of 2 and 4</strong> 快速估算中牌機率：</p>
+    <div class="calc-panel">
+      <div class="calc-controls">
+        <label>選擇你的 Outs 數量：<strong id="outsVal" style="color:var(--accent);">9</strong> 張</label>
+        <input type="range" id="outsRange" min="1" max="15" value="9" oninput="updateCalc()" />
+        <select id="streetSelect" onchange="updateCalc()">
+          <option value="flop">翻牌圈（還有轉牌+河牌 2 張機會 → ×4）</option>
+          <option value="turn">轉牌圈（只剩河牌 1 張機會 → ×2）</option>
+        </select>
+      </div>
+      <div id="calcResult" style="font-size:1.1rem; line-height:1.7;"></div>
+    </div>
+    <div class="warn-box">
+      <strong>法則限制（Wiki 檢查重點）：</strong>當 Outs ≤ 9 時誤差僅約 1% 內；若 Outs 超過 12 張，翻牌圈直接「× 4」會明顯高估實際機率（因為轉牌與河牌有重複計算）。
+    </div>
+  </section>
+
+  <!-- Slide 7 -->
+  <section class="slide">
+    <div class="wiki-ref">對應 Wiki：concepts/pot-odds.md · equity.md</div>
+    <h2>底池賠率（Pot Odds）：該不該跟注？</h2>
+    <p>算出勝率（Equity）後，最後一步是比較<strong>「跟注成本」與「底池回報」</strong>：</p>
+    <div class="box" style="margin-bottom:16px;">
+      <h3>決策公式：跟注門檻 = 跟注金額 ÷ (目前底池 + 對手下注 + 你的跟注金額)</h3>
+      <p style="margin-top:8px;">只要你的 <strong>預估勝率 &gt; 跟注門檻</strong>，長期下來這就是一個<strong>正期望值（+EV）</strong>的好跟注！</p>
+    </div>
+    <div class="grid-2">
+      <div class="box">
+        <h3>實戰範例演練</h3>
+        <ul>
+          <li>底池原本有 <strong>$60</strong>，對手下注 <strong>$20</strong>（底池變成 $80）。</li>
+          <li>你需要跟注 <strong>$20</strong>，跟注後總底池為 <strong>$100</strong>。</li>
+          <li>所需勝率門檻 = 20 ÷ 100 = <strong>20%</strong>。</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>結論判斷</h3>
+        <p>如果你在翻牌圈拿同花聽牌（9 Outs × 4 ≈ <strong>36% 勝率</strong>）：</p>
+        <p style="color:var(--accent); font-weight:700;">36% &gt; 20% → 數學上應該跟注！</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 8 -->
+  <section class="slide">
+    <div class="wiki-ref">總結與知識庫溯源</div>
+    <h2>新手思考四步驟總結</h2>
+    <p>下次看德州撲克轉播或與朋友切磋時，照這四步思考就不會憑感覺亂跟注：</p>
+    <ul>
+      <li><strong>Step 1 看起手與牌面：</strong>了解自己處於哪個下注圈，手牌是成牌還是聽牌（<code>game-flow.md</code> / <code>starting-hands.md</code>）。</li>
+      <li><strong>Step 2 數出有效 Outs：</strong>扣掉可能幫對手成大牌的髒補牌（<code>outs.md</code>）。</li>
+      <li><strong>Step 3 用二四法則估勝率：</strong>翻牌乘 4、轉牌乘 2，並留意高 Outs 高估誤差（<code>rule-of-2-and-4.md</code>）。</li>
+      <li><strong>Step 4 對照底池賠率做決定：</strong>勝率高於跟注成本比例就跟注，低於就果斷棄牌（<code>pot-odds.md</code>）。</li>
+    </ul>
+    <div class="box" style="margin-top:16px;">
+      <p style="margin:0; font-size:0.95rem; color:var(--muted);">本教學簡報內容完全由個人建置之 <strong>LLM Wiki（poker-wiki）</strong> 萃取生成，涵蓋 6 篇學術與專業來源及 8 篇結構化概念頁面。</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <button onclick="changeSlide(-1)">← 上一頁</button>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <button class="primary" onclick="changeSlide(1)">下一頁 →</button>
+</footer>
+
+<script>
+  let current = 0;
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('slideCounter');
+  const fill = document.getElementById('progressFill');
+
+  function showSlide(n) {
+    slides[current].classList.remove('active');
+    current = (n + slides.length) % slides.length;
+    slides[current].classList.add('active');
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    fill.style.width = `${((current + 1) / slides.length) * 100}%`;
+  }
+
+  function changeSlide(dir) { showSlide(current + dir); }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') changeSlide(1);
+    if (e.key === 'ArrowLeft') changeSlide(-1);
+  });
+
+  function updateCalc() {
+    const outs = parseInt(document.getElementById('outsRange').value, 10);
+    const street = document.getElementById('streetSelect').value;
+    document.getElementById('outsVal').textContent = outs;
+    const approx = street === 'flop' ? outs * 4 : outs * 2;
+    const exact = street === 'flop'
+      ? (1 - ((47 - outs) / 47) * ((46 - outs) / 46)) * 100
+      : (outs / 46) * 100;
+    document.getElementById('calcResult').innerHTML =
+      `二四法則估算勝率：<strong>約 ${approx}%</strong> ｜ 精確數學機率：<strong>${exact.toFixed(1)}%</strong>` +
+      (street === 'flop' && outs > 10 ? `<br><span style="color:var(--warn);">⚠️ Outs 較多，乘 4 法則已開始高估真實機率。</span>` : '');
+  }
+  updateCalc();
+</script>
+</body>
+</html>
